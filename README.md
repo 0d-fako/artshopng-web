@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ArtShopNG — Web Frontend
 
-## Getting Started
+The ArtShopNG storefront, built as a **Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui** application. It is the "master" frontend for the platform and runs **fully without a backend** today — all data resolves from a typed mock layer that is ready to swap for the real CMS + payments API.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install      # already installed in this workspace
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Other scripts: `npm run build` (production build), `npm run start` (serve the build), `npm run lint`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Product/editorial imagery loads from the original Google-hosted URLs, so an internet connection is needed for photos to appear.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Pages / flow
 
-## Learn More
+| Route | Screen |
+|-------|--------|
+| `/` | Home / landing |
+| `/journey` | Choose Your Creative Journey (medium finder) |
+| `/shop` | Catalogue with working category, brand & sort filters (`?category=`, `?search=`, `?sort=`) |
+| `/shop/professional` | Professional / master-grade selection |
+| `/product/[slug]` | Product detail (gallery, specs, reviews, related) — statically generated per product |
+| `/cart` | Cart (add / update qty / remove, live totals) |
+| `/wholesale` | B2B wholesale + inquiry form |
+| `/community` | The Creative Collective |
+| `/powering` | Powering Creators (the "Learn" hub) |
+| `/about` | Our story & mission (with contact / shipping / FAQs / legal anchors) |
 
-To learn more about Next.js, take a look at the following resources:
+The cart is fully functional and persists to `localStorage`. Header/footer navigation, CTAs, and filters are all wired.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/                 # routes (App Router), root layout, global styles
+  components/
+    layout/            # Header, Footer, Container (used by the root layout)
+    shared/            # ProductCard, ButtonLink, SectionHeading, Rating, Newsletter, AddToCart…
+    home/ shop/ product/ …   # page-specific section components
+    ui/                # shadcn/ui primitives (Base UI based)
+  services/
+    catalog.ts         # ⭐ the ONLY boundary to the data source
+  data/                # mock products & categories (retain original imagery)
+  store/cart.ts        # zustand cart (localStorage persisted)
+  lib/                 # types, formatting, site config, helpers
+  hooks/
+```
 
-## Deploy on Vercel
+### Backend-optional by design
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Components never import mock data directly — they call `src/services/catalog.ts`. Those functions are already `async` and check `NEXT_PUBLIC_API_BASE_URL`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Unset** → resolve from local mock data (current behaviour, no backend).
+- **Set** → call the real REST endpoints (the `fetch` branches are stubbed in).
+
+So connecting the CMS/commerce backend later means implementing those `fetch` branches — **component code doesn't change.** Checkout, the wholesale form, and newsletter signup currently confirm locally and are marked with `// TODO: backend` where the API call belongs.
+
+Copy `.env.example` to `.env.local` to configure.
+
+### Performance & quality
+
+- Per-route code-splitting (App Router), Server Components by default; `"use client"` only where interactive.
+- `next/image` everywhere (AVIF/WebP, lazy loading, correct `sizes`) — remote host allow-listed in `next.config.ts`.
+- Self-hosted `next/font` (Inter for body, Geist for headings) — no layout shift.
+- Mobile-first responsive across all screens; theme tokens centralised in `globals.css`.

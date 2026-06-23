@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Pin the workspace root (a stray lockfile in the user's home dir otherwise
+  // confuses Next's auto-detection).
+  turbopack: { root: path.resolve(".") },
   images: {
     // Remote imagery from the original mockups (Google-hosted). Add your own
     // CMS/asset-host patterns here once the backend is connected.
